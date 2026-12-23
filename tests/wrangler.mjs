@@ -8,7 +8,7 @@ import { createInterface } from "node:readline";
 import { promisify } from "node:util";
 import { available } from "../tools/hosts.mjs";
 
-const tarball = resolve(process.argv[2] ?? "dist/ramdb-workerd-0.1.0-preview.6.tgz");
+const tarball = resolve(process.argv[2] ?? "dist/ramdb-workerd-0.1.0-preview.8.tgz");
 const root = mkdtempSync("/tmp/wrangler check-");
 const write = (name, text) => writeFileSync(join(root, name), text);
 const cli = join(root, "node_modules/.bin/ramdb-workerd");
@@ -121,6 +121,8 @@ try {
   });
   console.log("PASS stock Wrangler seeded D1 and KV, local variable, assets and nodejs_compat");
   install("./preview.tgz");
+  copyFileSync("demo/typed.ts", join(root, "index.ts"));
+  await rejects(/ramdb-workerd\/typed|Build failed/i);
   write("index.ts", app(true));
   await serve(false, async () => {
     await existing();

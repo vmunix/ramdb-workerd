@@ -77,7 +77,7 @@ export async function available(port = 0) {
   return result;
 }
 
-export async function start(kind, port, env, claim, { binary, bundle, wrangler } = {}) {
+export async function start(kind, port, env, claim, { binary, bundle, wrangler, typed } = {}) {
   if (closing) throw Error("Shutting down");
   const remote = claim !== undefined;
   const tmp = mkdtempSync("/tmp/ramdb-host-");
@@ -152,7 +152,9 @@ export async function start(kind, port, env, claim, { binary, bundle, wrangler }
       }
       const args = remote
         ? [env.RAMDB_BUCKET, env.RAMDB_PREFIX, claim, tmp]
-        : [".ramdb/db", ".ramdb/bucket"];
+        : typed
+          ? ["--typed", ".ramdb/typed"]
+          : [".ramdb/db", ".ramdb/bucket"];
       function launchWrangler() {
         const script = fileURLToPath(new URL("./wrangler.mjs", import.meta.url));
         return launch(process.execPath, [script, socket, String(port), remote ? "bucket" : "local"], {

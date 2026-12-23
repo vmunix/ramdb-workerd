@@ -161,7 +161,7 @@ try {
   mkdirSync(project);
   writeFileSync(join(project, "package.json"), '{"private":true}');
   copyFileSync(
-    resolve(process.argv[2] ?? "dist/ramdb-workerd-0.1.0-preview.6.tgz"),
+    resolve(process.argv[2] ?? "dist/ramdb-workerd-0.1.0-preview.8.tgz"),
     join(project, "preview.tgz"),
   );
   execFileSync(

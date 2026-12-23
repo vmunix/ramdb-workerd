@@ -10,6 +10,7 @@ use std::{io, marker::PhantomData, path::Path, sync::Arc};
 mod batch;
 mod cli;
 pub mod service;
+mod typed;
 pub use cli::objectd;
 
 type Local = GroupCommit<(), fn((), Arc<BlockView>) -> io::Result<()>>;

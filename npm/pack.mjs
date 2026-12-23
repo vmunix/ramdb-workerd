@@ -50,6 +50,7 @@ try {
     [
       "node_modules/typescript/bin/tsc",
       "runtime/objects.ts",
+      "runtime/typed.ts",
       "--strict",
       "--target",
       "es2022",
@@ -97,12 +98,16 @@ try {
     copyFileSync(file, join(stage, basename(file)));
   const meta = {
     name: "ramdb-workerd",
-    version: "0.1.0-preview.6",
+    version: "0.1.0-preview.8",
     private: true,
     type: "module",
     license: root.license,
     engines: root.engines,
-    exports: { ".": { types: "./objects.d.ts", default: "./objects.js" } },
+    exports: {
+      ".": { types: "./objects.d.ts", default: "./objects.js" },
+      // Fail unsupported bundles before a bucket claim, including Wrangler builds.
+      "./typed": { types: "./typed.d.ts", "ramdb-typed": "./typed.js" },
+    },
     types: "./objects.d.ts",
     bin: { "ramdb-workerd": "./cli.mjs" },
     dependencies: { workerd: root.dependencies.workerd, esbuild: "0.28.2" },

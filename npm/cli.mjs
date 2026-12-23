@@ -7,6 +7,7 @@ import { admin, start, supervise } from "./hosts.mjs";
 process.umask(0o077);
 const [command, arg, entry, ...extra] = process.argv.slice(2);
 const help = `Usage: ramdb-workerd dev [worker.ts|js]
+       ramdb-workerd dev --typed worker.ts|js
        ramdb-workerd build [worker.ts|js] [--target linux-x64]
        ramdb-workerd deploy HOST (--init | --at EPOCH:LSN) [--env-file PATH]
        ramdb-workerd status|stop|ca HOST
@@ -15,6 +16,7 @@ const help = `Usage: ramdb-workerd dev [worker.ts|js]
        ramdb-workerd start EPOCH:LSN [worker.ts|js]
 
 dev starts workerd and a local store in .ramdb/ on 127.0.0.1 (PORT defaults to 8787).
+--typed selects the local typed store in .ramdb/typed/ and requires an entry file.
 Omit the entry file to use the current project’s Wrangler config and bindings.
 init, status and start use RAMDB_BUCKET, RAMDB_PREFIX and the owner's AWS environment.
 Verify the expected position before a takeover. See the package README.`;
@@ -32,10 +34,11 @@ supervise(command, async () => {
     return build(file, args[1]);
   }
   const remote = command !== "dev";
+  const typed = !remote && arg === "--typed";
   if (
     extra.length ||
     !(
-      (command === "dev" && entry === undefined) ||
+      (!remote && (typed ? entry && !entry.startsWith("-") : entry === undefined)) ||
       (command === "init" && ["local", "empty"].includes(arg) && entry === undefined) ||
       (command === "status" && arg === undefined) ||
       (command === "start" && /^(0|[1-9]\d{0,19}):(0|[1-9]\d{0,19})$/.test(arg) && entry !== "")
@@ -58,7 +61,7 @@ supervise(command, async () => {
     return;
   }
   if (!/^[1-9]\d{0,4}$/.test(PORT) || Number(PORT) > 65535) throw Error("Invalid PORT");
-  const file = remote ? entry : arg;
+  const file = remote || typed ? entry : arg;
   const wrangler = file === undefined;
   if (wrangler) {
     if (!["wrangler.jsonc", "wrangler.json", "wrangler.toml"].some(existsSync))
@@ -68,13 +71,13 @@ supervise(command, async () => {
         "RamDB supports the default Wrangler environment only. Unset CLOUDFLARE_ENV to use it.",
       );
   }
-  const options = wrangler ? { wrangler: true } : { bundle: compile(file) };
+  const options = wrangler ? { wrangler: true } : { bundle: compile(file, { typed }) };
   const host = await start(
     "worker",
     Number(PORT),
     remote ? process.env : { PATH: process.env.PATH },
     remote ? arg : undefined,
-    { binary, ...options },
+    { binary, typed, ...options },
   ).catch((error) => {
     if (remote)
       console.error(
@@ -89,6 +92,7 @@ supervise(command, async () => {
         : "RamDB added env.STORE to the local Wrangler bindings.",
     );
   }
-  console.log(`Listening on ${host.url}   STORE = ${remote ? bucket + "/" + prefix : ".ramdb/"}`);
+  const store = remote ? bucket + "/" + prefix : typed ? ".ramdb/typed/" : ".ramdb/";
+  console.log(`Listening on ${host.url}   STORE = ${store}`);
   throw await host.exited;
 });

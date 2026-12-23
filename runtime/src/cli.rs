@@ -42,8 +42,9 @@ pub fn objectd() -> io::Result<()> {
     // Fail on an existing endpoint before acquiring any remote ownership.
     let listener = std::os::unix::net::UnixListener::bind(socket)?;
     listener.set_nonblocking(true)?;
-    let objects = match args {
-        [db, bucket] => Objects::open(db, bucket)?,
+    let router = match args {
+        [flag, db] if flag == "--typed" => crate::typed::binding(db.into()),
+        [db, bucket] => binding(Objects::open(db, bucket)?)?,
         #[cfg(feature = "s3")]
         [bucket, prefix, epoch, scratch] => {
             let (epoch, lsn) = match epoch.split_once(':') {
@@ -51,11 +52,10 @@ pub fn objectd() -> io::Result<()> {
                 None => (epoch.as_str(), None),
             };
             let expected = epoch.parse().map_err(|_| usage())?;
-            Objects::takeover(bucket, prefix, expected, lsn, scratch)?
+            binding(Objects::takeover(bucket, prefix, expected, lsn, scratch)?)?
         }
         _ => return Err(usage()),
     };
-    let router = binding(objects)?;
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?
@@ -69,6 +69,6 @@ pub fn objectd() -> io::Result<()> {
 fn usage() -> io::Error {
     io::Error::new(
         io::ErrorKind::InvalidInput,
-        "objectd PRIVATE_SOCKET DB DIRECTORY_BUCKET | PRIVATE_SOCKET BUCKET PREFIX EXPECTED_EPOCH[:LSN] SCRATCH | --position BUCKET PREFIX | --init BUCKET PREFIX NEW_DB [LOCAL_BUCKET] (remote commands require s3)",
+        "objectd PRIVATE_SOCKET --typed DB | PRIVATE_SOCKET DB DIRECTORY_BUCKET | PRIVATE_SOCKET BUCKET PREFIX EXPECTED_EPOCH[:LSN] SCRATCH | --position BUCKET PREFIX | --init BUCKET PREFIX NEW_DB [LOCAL_BUCKET] (remote commands require s3)",
     )
 }

@@ -1118,9 +1118,20 @@ dependencies = [
  "libc",
  "ramdb",
  "ramdb-archive",
+ "ramdb-ops",
  "serde",
  "serde_json",
  "tempfile",
+ "tokio",
+]
+
+[[package]]
+name = "ramdb-ops"
+version = "0.1.0"
+dependencies = [
+ "ramdb",
+ "serde",
+ "serde_json",
  "tokio",
 ]
 

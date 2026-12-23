@@ -124,7 +124,7 @@ const config :Workerd.Config = (
   return capnp;
 }
 
-export function compile(entry, release = false, httpsProxy = false) {
+export function compile(entry, { release = false, httpsProxy = false, typed = false } = {}) {
   const tmp = mkdtempSync("/tmp/ramdb-build-");
   try {
     const cfg = entry
@@ -144,7 +144,7 @@ export function compile(entry, release = false, httpsProxy = false) {
       format: "esm",
       target: "es2022",
       external: nodeCompat ? ["cloudflare:*", "node:*", ...builtinModules] : ["cloudflare:*"],
-      conditions: ["workerd", "worker"],
+      conditions: typed ? ["ramdb-typed", "workerd", "worker"] : ["workerd", "worker"],
       loader: { ".html": "text", ".txt": "text" },
     });
     // A surviving CommonJS require would turn into an esbuild shim that
@@ -177,7 +177,7 @@ export function build(entry, target = local, { directory = ".", httpsProxy = fal
   const name = "ramdb-" + target;
   const output = resolve(directory, name + ".tar.gz");
   if (existsSync(output)) throw Error("Move the existing release first: " + output);
-  const app = compile(entry, true, httpsProxy);
+  const app = compile(entry, { release: true, httpsProxy });
   const tmp = mkdtempSync(resolve(".ramdb-build-"));
   try {
     const dir = join(tmp, name);

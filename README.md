@@ -179,7 +179,7 @@ npm run test:deploy
 npm run test:build
 ```
 
-Copy `dist/ramdb-workerd-0.1.0-preview.6.tgz` into the app. Only the
+Copy `dist/ramdb-workerd-0.1.0-preview.8.tgz` into the app. Only the
 person building the package needs Rust. See the [package trial](npm/TRIAL.md)
 for local install and recovery checks, and the [Wrangler trial](npm/WRANGLER.md)
 for existing bindings.

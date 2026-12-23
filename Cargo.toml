@@ -28,6 +28,7 @@ s3 = ["ramdb-archive/s3"]
 tempfile = { version = "3", optional = true }
 ramdb-archive = { git = "https://github.com/vmunix/ramdb-archiver", rev = "dd8f6b9da446c4e0efac0bc48f2cfda00c7c52dd" }
 ramdb = "0.3.2"
+ramdb-ops = { path = "ops" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json"] }
